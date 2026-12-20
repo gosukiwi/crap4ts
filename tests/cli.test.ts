@@ -551,4 +551,129 @@ describe("cli", () => {
       .join("\n");
     expect(stderr).toContain("crap4ts:");
   });
+
+  describe("--exclude", () => {
+    function makeProject(): string {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "crap4ts-"));
+      fs.mkdirSync(path.join(root, "src", "test"), { recursive: true });
+      fs.mkdirSync(path.join(root, "coverage"), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, "src", "Foo.ts"),
+        "export function foo() { return 1; }\n",
+      );
+      fs.writeFileSync(
+        path.join(root, "src", "Foo.test.ts"),
+        "export function fooTest() { return 2; }\n",
+      );
+      fs.writeFileSync(
+        path.join(root, "src", "test", "helper.ts"),
+        "export function helper() { return 3; }\n",
+      );
+      fs.writeFileSync(
+        path.join(root, "coverage", "lcov.info"),
+        "TN:\nSF:src/Foo.ts\nFN:1,foo\nFNDA:1,foo\nDA:1,1\nend_of_record\n",
+      );
+      process.chdir(root);
+      return root;
+    }
+
+    function names(): string[] {
+      return (JSON.parse(stdout()) as { name: string }[])
+        .map((r) => r.name)
+        .sort();
+    }
+
+    function stderr(): string {
+      return errorSpy.mock.calls
+        .map((args: unknown[]) => String(args[0]))
+        .join("\n");
+    }
+
+    it("removes matching files from json output", async () => {
+      makeProject();
+      const code = await main([
+        "src",
+        "--format",
+        "json",
+        "--exclude",
+        "**/*.test.*",
+      ]);
+      expect(code).toBe(0);
+      expect(names()).toEqual(["foo", "helper"]);
+    });
+
+    it("excluded uncovered function does not trip --max-crap", async () => {
+      makeProject();
+      const gated = ["src", "--format", "json", "--max-crap", "1.5"];
+      expect(await main(gated)).toBe(1);
+      logSpy.mockClear();
+      const code = await main([
+        ...gated,
+        "--exclude",
+        "**/*.test.*",
+        "--exclude",
+        "src/test/**",
+      ]);
+      expect(code).toBe(0);
+      expect(names()).toEqual(["foo"]);
+    });
+
+    it("repeated flags exclude files matching any pattern", async () => {
+      makeProject();
+      await main([
+        "src",
+        "--format",
+        "json",
+        "--exclude",
+        "src/test/**",
+        "--exclude",
+        "**/Foo.ts",
+      ]);
+      expect(names()).toEqual(["fooTest"]);
+    });
+
+    it("accepts the --exclude=<glob> form", async () => {
+      makeProject();
+      await main(["src", "--format", "json", "--exclude=**/*.test.*"]);
+      expect(names()).toEqual(["foo", "helper"]);
+    });
+
+    it("missing value exits 2", async () => {
+      makeProject();
+      const code = await main(["src", "--exclude"]);
+      expect(code).toBe(2);
+      expect(stderr()).toContain("crap4ts:");
+      expect(stdout()).toBe("");
+    });
+
+    it("empty value exits 2", async () => {
+      makeProject();
+      const code = await main(["src", "--exclude", ""]);
+      expect(code).toBe(2);
+      expect(stderr()).toContain("invalid --exclude: value must not be empty");
+      expect(stdout()).toBe("");
+    });
+
+    it("a pattern matching nothing changes nothing", async () => {
+      makeProject();
+      const base = await main(["src", "--format", "json"]);
+      const baseOut = stdout();
+      logSpy.mockClear();
+      const code = await main([
+        "src",
+        "--format",
+        "json",
+        "--exclude",
+        "nothing/**",
+      ]);
+      expect(code).toBe(base);
+      expect(stdout()).toBe(baseOut);
+    });
+
+    it("--help lists --exclude <glob>", async () => {
+      const code = await main(["--help"]);
+      expect(code).toBe(0);
+      expect(stdout()).toContain("--exclude <glob>");
+    });
+  });
 });

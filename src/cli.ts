@@ -26,9 +26,10 @@ interface Options {
   maxCrap: number | null;
   profile: ComplexityProfile;
   out: string | null;
+  exclude: string[];
 }
 
-const USAGE = `usage: crap4ts [src] [--coverage <path>] [--format json|table|html] [--out <path>] [--max-crap <n>] [--complexity-profile strict|balanced|permissive] [--help]`;
+const USAGE = `usage: crap4ts [src] [--coverage <path>] [--format json|table|html] [--out <path>] [--max-crap <n>] [--complexity-profile strict|balanced|permissive] [--exclude <glob>] [--help]`;
 
 class ParseError extends Error {}
 
@@ -100,6 +101,17 @@ const FLAG_SPECS: FlagSpec[] = [
       options.profile = value as ComplexityProfile;
     },
   },
+  {
+    name: "--exclude",
+    validate: (value) => {
+      if (value === "") {
+        fail("invalid --exclude: value must not be empty");
+      }
+    },
+    assign: (options, value) => {
+      options.exclude.push(value);
+    },
+  },
 ];
 
 // Splits `--flag=value` from `--flag value` in one place.
@@ -126,6 +138,7 @@ function parseArgs(argv: string[]): Options {
     maxCrap: null,
     profile: "strict",
     out: null,
+    exclude: [],
   };
   let positional: string | null = null;
 
@@ -181,6 +194,10 @@ function collectTsFiles(dir: string): string[] {
   return out;
 }
 
+function isExcluded(rel: string, patterns: string[]): boolean {
+  return patterns.some((pattern) => path.matchesGlob(rel, pattern));
+}
+
 function resolveSrcDir(cwd: string, src: string): string {
   const srcDir = path.resolve(cwd, src);
   let srcStat: fs.Stats;
@@ -218,12 +235,14 @@ function buildOutputs(
   srcDir: string,
   profile: ComplexityProfile,
   lcovFiles: LcovFile[] | null,
+  exclude: string[],
 ): { records: CrapRecord[]; rows: HtmlRow[] } {
   const records: CrapRecord[] = [];
   const rows: HtmlRow[] = [];
   const files = collectTsFiles(srcDir).sort();
   for (const full of files) {
     const rel = normalize(path.relative(cwd, full));
+    if (isExcluded(rel, exclude)) continue;
     const sourceText = fs.readFileSync(full, "utf8");
     const fns = analyzeComplexity(rel, sourceText, profile);
     const lcovFile =
@@ -279,6 +298,7 @@ async function run(argv: string[]): Promise<number> {
     srcDir,
     options.profile,
     lcovFiles,
+    options.exclude,
   );
   requireCoverageForGate(lcovFiles, options.maxCrap);
   const breach = hasCrapBreach(records, options.maxCrap);

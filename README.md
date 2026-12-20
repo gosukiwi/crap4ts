@@ -106,7 +106,14 @@ Functions with no entry in the cover file count as 0% cover when a cover file is
 | `--complexity-profile <p>`   | `strict` (standard), `balanced`, or `permissive`                  |
 | `--exclude <glob>`           | Skip files whose path matches the glob. Can be given many times   |
 
-Patterns match the path as shown in the output: relative to where you run the command, with `/`. For example:
+Patterns match the path as shown in the output: relative to where you run the command, with `/`. They follow Node's `path.matchesGlob` rules:
+
+- `*` and `**` do not match names that start with a dot. To skip a dot folder or dot file, name it, e.g. `--exclude ".storybook/**"` or `--exclude "src/**/.*/**"`.
+- A folder needs `/**` at the end: `src/test/**`, not `src/test`.
+- Patterns do not start with `./` and are not absolute paths.
+- If the src folder is outside where you run the command, the shown path starts with `../`. `**` does not match `..`, so write the pattern with `../` too, e.g. `--exclude "../lib/**/*.test.*"`.
+
+For example:
 
 ```bash
 node dist/cli.js src --coverage ./coverage/lcov.info --max-crap 15 --exclude "**/*.test.*" --exclude "src/test/**"

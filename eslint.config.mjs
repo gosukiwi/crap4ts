@@ -1,4 +1,4 @@
-import colocate from "eslint-plugin-colocate";
+import colocate from "@gosukiwi/eslint-plugin-colocate";
 import tsParser from "@typescript-eslint/parser";
 
 export default [

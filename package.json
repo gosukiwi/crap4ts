@@ -32,12 +32,12 @@
     "typescript": "^5.6.3"
   },
   "devDependencies": {
+    "@gosukiwi/eslint-plugin-colocate": "github:gosukiwi/eslint-plugin-colocate",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.70.0",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.10.0",
-    "eslint-plugin-colocate": "github:gosukiwi/eslint-plugin-colocate",
     "prettier": "^3.9.6",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   }
 }

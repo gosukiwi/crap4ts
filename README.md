@@ -6,7 +6,7 @@ It gives each function two numbers — how complex it is, and how much of it you
 
 ## Use
 
-You need Node 20 or newer.
+You need Node 24 or newer.
 
 ```bash
 npm install
@@ -27,7 +27,7 @@ No cover file? It still works. It shows complexity with empty score fields.
 
 ## Use in another project
 
-You need Node 20 or newer.
+You need Node 24 or newer.
 
 ```bash
 npm install -D @gosukiwi/crap4ts
@@ -104,6 +104,15 @@ Functions with no entry in the cover file count as 0% cover when a cover file is
 | `--format json\|table\|html` | Output form (standard: `table`)                                   |
 | `--max-crap <n>`             | Fail when any score is above `n`                                  |
 | `--complexity-profile <p>`   | `strict` (standard), `balanced`, or `permissive`                  |
+| `--exclude <glob>`           | Skip files whose path matches the glob. Can be given many times   |
+
+Patterns match the path as shown in the output: relative to where you run the command, with `/`. For example:
+
+```bash
+node dist/cli.js src --coverage ./coverage/lcov.info --max-crap 15 --exclude "**/*.test.*" --exclude "src/test/**"
+```
+
+Excluded files are left out of the report and out of the `--max-crap` check. Nothing is excluded unless you ask.
 
 TSX files for React apps are next (see issue #4).
 

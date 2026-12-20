@@ -1,0 +1,4 @@
+{
+  "root": "src",
+  "rules": ["ownership", "entry"]
+}

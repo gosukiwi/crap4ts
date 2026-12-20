@@ -21,7 +21,7 @@
     "crap": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=lcov && npm run build && node dist/cli.js src --coverage ./coverage/lcov.info --max-crap 15",
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run build",
-    "lint": "eslint .",
+    "lint": "eslint . && colocate",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -32,7 +32,7 @@
     "typescript": "^5.6.3"
   },
   "devDependencies": {
-    "@gosukiwi/eslint-plugin-colocate": "github:gosukiwi/eslint-plugin-colocate",
+    "@gosukiwi/colocate": "^0.0.2",
     "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.70.0",
     "@vitest/coverage-v8": "^5.1.2",

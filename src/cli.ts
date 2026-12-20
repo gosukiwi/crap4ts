@@ -194,8 +194,22 @@ function collectTsFiles(dir: string): string[] {
   return out;
 }
 
-function isExcluded(rel: string, patterns: string[]): boolean {
-  return patterns.some((pattern) => path.matchesGlob(rel, pattern));
+interface SelectedFile {
+  full: string;
+  rel: string;
+}
+
+function selectFiles(
+  cwd: string,
+  srcDir: string,
+  exclude: string[],
+): SelectedFile[] {
+  return collectTsFiles(srcDir)
+    .sort()
+    .map((full) => ({ full, rel: normalize(path.relative(cwd, full)) }))
+    .filter(
+      ({ rel }) => !exclude.some((pattern) => path.matchesGlob(rel, pattern)),
+    );
 }
 
 function resolveSrcDir(cwd: string, src: string): string {
@@ -232,17 +246,13 @@ function loadCoverageData(
 
 function buildOutputs(
   cwd: string,
-  srcDir: string,
+  files: SelectedFile[],
   profile: ComplexityProfile,
   lcovFiles: LcovFile[] | null,
-  exclude: string[],
 ): { records: CrapRecord[]; rows: HtmlRow[] } {
   const records: CrapRecord[] = [];
   const rows: HtmlRow[] = [];
-  const files = collectTsFiles(srcDir).sort();
-  for (const full of files) {
-    const rel = normalize(path.relative(cwd, full));
-    if (isExcluded(rel, exclude)) continue;
+  for (const { full, rel } of files) {
     const sourceText = fs.readFileSync(full, "utf8");
     const fns = analyzeComplexity(rel, sourceText, profile);
     const lcovFile =
@@ -293,12 +303,12 @@ async function run(argv: string[]): Promise<number> {
   const cwd = process.cwd();
   const srcDir = resolveSrcDir(cwd, options.src);
   const lcovFiles = loadCoverageData(cwd, options.coveragePath);
+  const files = selectFiles(cwd, srcDir, options.exclude);
   const { records, rows } = buildOutputs(
     cwd,
-    srcDir,
+    files,
     options.profile,
     lcovFiles,
-    options.exclude,
   );
   requireCoverageForGate(lcovFiles, options.maxCrap);
   const breach = hasCrapBreach(records, options.maxCrap);

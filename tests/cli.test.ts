@@ -42,6 +42,12 @@ function stdout(): string {
   return logSpy.mock.calls.map((args: unknown[]) => String(args[0])).join("\n");
 }
 
+function stderr(): string {
+  return errorSpy.mock.calls
+    .map((args: unknown[]) => String(args[0]))
+    .join("\n");
+}
+
 describe("cli", () => {
   it("json output parses and matches formula values", async () => {
     process.chdir(projA);
@@ -546,14 +552,11 @@ describe("cli", () => {
       false,
     );
     expect(stdout()).toBe("");
-    const stderr = errorSpy.mock.calls
-      .map((args: unknown[]) => String(args[0]))
-      .join("\n");
-    expect(stderr).toContain("crap4ts:");
+    expect(stderr()).toContain("crap4ts:");
   });
 
   describe("--exclude", () => {
-    function makeProject(): string {
+    function makeProject(): void {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "crap4ts-"));
       fs.mkdirSync(path.join(root, "src", "test"), { recursive: true });
       fs.mkdirSync(path.join(root, "coverage"), { recursive: true });
@@ -574,19 +577,12 @@ describe("cli", () => {
         "TN:\nSF:src/Foo.ts\nFN:1,foo\nFNDA:1,foo\nDA:1,1\nend_of_record\n",
       );
       process.chdir(root);
-      return root;
     }
 
     function names(): string[] {
       return (JSON.parse(stdout()) as { name: string }[])
         .map((r) => r.name)
         .sort();
-    }
-
-    function stderr(): string {
-      return errorSpy.mock.calls
-        .map((args: unknown[]) => String(args[0]))
-        .join("\n");
     }
 
     it("removes matching files from json output", async () => {
@@ -642,7 +638,7 @@ describe("cli", () => {
       makeProject();
       const code = await main(["src", "--exclude"]);
       expect(code).toBe(2);
-      expect(stderr()).toContain("crap4ts:");
+      expect(stderr()).toContain("--exclude requires a value");
       expect(stdout()).toBe("");
     });
 
